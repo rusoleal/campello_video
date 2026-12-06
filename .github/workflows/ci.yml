@@ -1,0 +1,72 @@
+name: CI
+
+# Run on every push and every pull-request, across all branches.
+on:
+  push:
+  pull_request:
+
+jobs:
+
+  # ---------------------------------------------------------------------------
+  # Build and test on each desktop platform. On macOS the round-trip tests
+  # encode and decode real files (VideoToolbox runs on the hosted runners);
+  # elsewhere there is no backend yet, so they skip and the settings tests run.
+  # ---------------------------------------------------------------------------
+  tests:
+    name: Tests (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            name: macOS
+          - os: macos-15-intel
+            name: macOS Intel (x86_64)
+          - os: ubuntu-latest
+            name: Linux
+          - os: windows-latest
+            name: Windows
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCAMPELLO_VIDEO_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      # Skipped round trips on macOS would mean no encoder ran at all.
+      - name: Every codec encoded (macOS)
+        if: startsWith(matrix.os, 'macos')
+        shell: bash
+        run: |
+          ./build/tests/campello_video_tests --gtest_brief=0 | tee tests.log
+          if grep -q "SKIPPED \] Codecs/" tests.log; then
+            echo "a codec was skipped: no encoder for it on this runner"; exit 1
+          fi
+
+  # ---------------------------------------------------------------------------
+  # iOS build check: the AVFoundation backend for the simulator, unsigned.
+  # ---------------------------------------------------------------------------
+  build-ios:
+    name: Build check (iOS)
+    runs-on: macos-15
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Configure (iOS)
+        run: |
+          cmake -B build -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DCAMPELLO_VIDEO_BUILD_TESTS=OFF
+
+      - name: Build (iOS simulator)
+        run: cmake --build build --config Release -- -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO
