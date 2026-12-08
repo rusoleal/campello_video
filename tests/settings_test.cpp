@@ -50,6 +50,15 @@ TEST(Settings, SaysWhatIsWrong) {
     s.container = Container::mov;
     s.timecodeStart = -1;
     EXPECT_EQ(validate(s), "the timecode can't start before zero");
+    s.timecodeStart = 0;
+    s.dropFrame = true;  // at hd()'s rate
+    EXPECT_EQ(validate(s), "drop-frame timecode is only for 29.97 and 59.94 fps");
+    s.frameRate = {30000, 1001};
+    EXPECT_EQ(validate(s), "");
+    s.frameRate = {60000, 1001};
+    EXPECT_EQ(validate(s), "");
+    s.frameRate = {2997, 100};  // not exactly 29.97
+    EXPECT_EQ(validate(s), "drop-frame timecode is only for 29.97 and 59.94 fps");
     s = hd(Codec::hevc);
     s.bitRate = -5;
     EXPECT_EQ(validate(s), "the bit rate can't be negative");

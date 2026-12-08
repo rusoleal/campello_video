@@ -270,7 +270,9 @@ std::unique_ptr<VideoWriter> VideoWriter::create(const std::string& path, const 
         if (settings.timecodeStart) {
             const auto quanta = static_cast<uint32_t>(std::lround(fps));
             if (CMTimeCodeFormatDescriptionCreate(kCFAllocatorDefault, kCMTimeCodeFormatType_TimeCode32,
-                                                  frameTime(1, settings.frameRate), quanta, kCMTimeCodeFlag_24HourMax,
+                                                  frameTime(1, settings.frameRate), quanta,
+                                                  kCMTimeCodeFlag_24HourMax |
+                                                      (settings.dropFrame ? kCMTimeCodeFlag_DropFrame : 0),
                                                   nullptr, &timecodeFormat) != noErr) {
                 error = "the timecode track couldn't be described";
                 return nullptr;

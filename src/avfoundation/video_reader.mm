@@ -27,8 +27,10 @@ std::string fourCCText(FourCharCode code) {
     return text;
 }
 
-/// The timecode track's first frame count, if the file has one.
-std::optional<std::int64_t> timecodeStartOf(AVAsset* asset) {
+/// The timecode track's first frame count, if the file has one, and whether
+/// it counts in drop-frame.
+std::optional<std::int64_t> timecodeStartOf(AVAsset* asset, bool& dropFrame) {
+    dropFrame = false;
     AVAssetTrack* track = [asset tracksWithMediaType:AVMediaTypeTimecode].firstObject;
     if (track == nil) return std::nullopt;
     NSError* error = nil;
@@ -49,6 +51,7 @@ std::optional<std::int64_t> timecodeStartOf(AVAsset* asset) {
         CMFormatDescriptionRef format = CMSampleBufferGetFormatDescription(sample);
         CMBlockBufferRef block = CMSampleBufferGetDataBuffer(sample);
         const FourCharCode type = format != nullptr ? CMFormatDescriptionGetMediaSubType(format) : 0;
+        if (format != nullptr) dropFrame = (CMTimeCodeFormatDescriptionGetTimeCodeFlags(format) & kCMTimeCodeFlag_DropFrame) != 0;
         if (block != nullptr && type == kCMTimeCodeFormatType_TimeCode32) {
             std::uint32_t value = 0;
             if (CMBlockBufferCopyDataBytes(block, 0, sizeof value, &value) == kCMBlockBufferNoErr) {
@@ -165,7 +168,7 @@ std::unique_ptr<VideoReader> VideoReader::open(const std::string& path, std::str
                 info.alpha = bits == 32;
             }
         }
-        info.timecodeStart = timecodeStartOf(asset);
+        info.timecodeStart = timecodeStartOf(asset, info.dropFrame);
 
         NSError* failure = nil;
         AVAssetReader* reader = [[AVAssetReader alloc] initWithAsset:asset error:&failure];

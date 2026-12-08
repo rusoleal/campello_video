@@ -40,6 +40,13 @@ std::string validate(const VideoSettings& s) {
         if (s.container != Container::mov) return "a timecode track needs a QuickTime (.mov) file";
         if (*s.timecodeStart < 0) return "the timecode can't start before zero";
     }
+    if (s.dropFrame) {
+        const auto n = static_cast<std::int64_t>(s.frameRate.numerator);
+        const auto d = static_cast<std::int64_t>(s.frameRate.denominator);
+        if (n * 1001 != 30000 * d && n * 1001 != 60000 * d) {
+            return "drop-frame timecode is only for 29.97 and 59.94 fps";
+        }
+    }
     if (s.bitRate < 0) return "the bit rate can't be negative";
     return {};
 }
