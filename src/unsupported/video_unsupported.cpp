@@ -1,4 +1,4 @@
-// Platforms without a backend yet (Windows, Linux, Android, the web): no
+// Platforms without a backend yet (Linux, Android, the web): no
 // encoder, no decoder. See TODO.md.
 
 #include <campello_video/video_reader.hpp>
@@ -7,6 +7,8 @@
 namespace systems::leal::campello_video {
 
 bool canEncode(Codec) noexcept { return false; }
+
+bool canWrite(Container) noexcept { return false; }
 
 std::unique_ptr<VideoWriter> VideoWriter::create(const std::string&, const VideoSettings& settings, std::string& error) {
     error = validate(settings);

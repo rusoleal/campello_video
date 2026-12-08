@@ -2,7 +2,10 @@
 
 ## Backends
 - [x] Apple (macOS, iOS): AVFoundation + VideoToolbox: ProRes, H.264, HEVC; reading
-- [ ] Windows: Media Foundation (`IMFSinkWriter`): H.264 and HEVC to MP4, hardware where there is some; reading with `IMFSourceReader`
+- [x] Windows: Media Foundation (`IMFSinkWriter`): H.264 and HEVC to MP4, hardware where there is some; reading with `IMFSourceReader`
+- [ ] Windows: a colour description (Rec.709) in the stream's VUI. Microsoft's software encoder and Intel's ignore `CODECAPI_AVEncVideoOutputColor*`, so files carry none and players guess from the size (Rec.709 at HD, maybe Rec.601 below): write it into the SPS ourselves
+- [ ] Windows: QuickTime files (and so timecode tracks): Media Foundation has no QuickTime writer
+- [ ] Windows: an alpha-capable codec
 - [ ] Linux: an optional FFmpeg backend (LGPL, dynamically linked): H.264 / HEVC, DNxHR for an alpha-capable editing codec
 - [ ] Android: MediaCodec + MediaMuxer
 

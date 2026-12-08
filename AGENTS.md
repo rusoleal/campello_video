@@ -8,6 +8,7 @@ campello_video writes and reads video files through each platform's own encoders
 
 - `src/video.cpp`: settings, validation and codec names, shared by every platform.
 - `src/avfoundation/`: Apple platforms (Objective-C++ with ARC): `video_writer.mm` (AVAssetWriter), `video_reader.mm` (AVAssetReader), `fourcc.hpp`.
+- `src/mediafoundation/`: Windows: `video_writer.cpp` (`IMFSinkWriter`, MPEG-4 only), `video_reader.cpp` (`IMFSourceReader`), `media_foundation.hpp` (start-up, errors, Rec.709 Y'CbCr conversion done here rather than by Media Foundation).
 - `src/unsupported/`: every other platform, until it has a backend: `canEncode()` is false, `create()` / `open()` say why.
 
 ## Build and test

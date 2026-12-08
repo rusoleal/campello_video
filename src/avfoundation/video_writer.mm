@@ -187,6 +187,8 @@ private:
 
 } // namespace
 
+bool canWrite(Container) noexcept { return true; }
+
 bool canEncode(Codec codec) noexcept {
     CFArrayRef list = nullptr;
     if (VTCopyVideoEncoderList(nullptr, &list) != noErr || list == nullptr) return false;
