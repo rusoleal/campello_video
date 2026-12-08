@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22.1)
 
 project(
     campello_video
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "Video files through the platform's own encoders: ProRes, H.264 and HEVC"
     LANGUAGES CXX
 )
