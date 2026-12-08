@@ -194,8 +194,26 @@ TEST_F(RoundTrip, TheTimecodeTrackGivesTheStart) {
     auto reader = VideoReader::open(path, error);
     ASSERT_NE(reader, nullptr) << error;
     EXPECT_EQ(reader->info().timecodeStart, 10 * 3600 * 25);
+    EXPECT_FALSE(reader->info().dropFrame);
     EXPECT_EQ(reader->info().frames, 240);
     EXPECT_EQ(reader->info().frameRate, (FrameRate{25, 1}));
+}
+
+TEST_F(RoundTrip, ADropFrameTimecodeTrackReadsBackAsOne) {
+    if (!canEncode(Codec::proRes422)) GTEST_SKIP() << "no ProRes encoder";
+    VideoSettings s;
+    s.codec = Codec::proRes422;
+    s.width = 64;
+    s.height = 36;
+    s.frameRate = {30000, 1001};
+    s.timecodeStart = 107892;  // 01:00:00;00 in drop-frame
+    s.dropFrame = true;
+    const std::string path = write(s, 30, "drop_frame.mov");
+    std::string error;
+    auto reader = VideoReader::open(path, error);
+    ASSERT_NE(reader, nullptr) << error;
+    EXPECT_EQ(reader->info().timecodeStart, 107892);
+    EXPECT_TRUE(reader->info().dropFrame);
 }
 
 TEST_F(RoundTrip, H264GoesInAnMp4) {

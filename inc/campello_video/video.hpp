@@ -51,6 +51,12 @@ struct VideoSettings {
     /// A timecode track starting at this frame count (QuickTime only), so an
     /// editor lines the clip up: 01:00:00:00 at 24 fps is 86400.
     std::optional<std::int64_t> timecodeStart;
+    /// The timecode track counts in drop-frame (29.97 and 59.94 fps only):
+    /// editors label its frames 01:00:00;00, dropping labels ;00 and ;01
+    /// (;00 to ;03 at 59.94) at each minute but every tenth, so the labels
+    /// keep up with the clock. `timecodeStart` stays a frame count: the
+    /// first frame's position, counted without the dropped labels.
+    bool dropFrame = false;
 };
 
 /// Why `settings` can't be written, or "" if they can on some platform (see

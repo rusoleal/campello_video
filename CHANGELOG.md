@@ -4,6 +4,9 @@ All notable changes to campello_video are documented here.
 
 ## [Unreleased]
 
+### Added
+- **Drop-frame timecode tracks**: `VideoSettings::dropFrame` sets QuickTime's drop-frame flag on the timecode track, so editors label it 01:00:00;00 at 29.97 and 59.94 fps; `validate()` refuses it at other rates. `VideoInfo::dropFrame` reads it back. `timecodeStart` stays a frame count. Tests: `Settings.SaysWhatIsWrong` (the rates), `RoundTrip.ADropFrameTimecodeTrackReadsBackAsOne` (ffprobe reads its track as `01:00:00;00`).
+
 ## [0.1.0] - 2026-12-06
 
 ### Added

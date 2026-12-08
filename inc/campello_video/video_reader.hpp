@@ -23,6 +23,7 @@ struct VideoInfo {
     std::string fourCC;                ///< The track's codec as stored ("apch", "avc1", ...).
     bool alpha = false;                ///< The track keeps an alpha channel.
     std::optional<std::int64_t> timecodeStart;  ///< The timecode track's first frame count.
+    bool dropFrame = false;            ///< The timecode track counts in drop-frame.
 };
 
 /// A video file's frames, decoded in order. Uses the platform's decoders, so
