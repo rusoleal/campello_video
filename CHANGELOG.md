@@ -4,6 +4,8 @@ All notable changes to campello_video are documented here.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
 ### Added
 - **Windows** (Media Foundation): `VideoWriter` encodes H.264 and HEVC into MPEG-4 files through the system's encoders (hardware where there is one), and `VideoReader` decodes what the system can (H.264 and HEVC in MPEG-4 or QuickTime). Frames are converted between RGBA and Y'CbCr (Rec.709, limited range) here, not by Media Foundation, whose converters pick Rec.601 or Rec.709 by frame size: a 1080p frame came back over-saturated. Frame rates read back exact (MPEG-4 files store none: 10000000/417083 is 24000/1001). Timecode tracks aren't written or read there.
 - `canWrite(Container)`: both containers on Apple platforms, MPEG-4 only on Windows.

@@ -74,7 +74,7 @@ As a dependency:
 ```cmake
 FetchContent_Declare(campello_video
     GIT_REPOSITORY https://github.com/rusoleal/campello_video.git
-    GIT_TAG        v0.1.0)
+    GIT_TAG        v0.3.0)
 FetchContent_MakeAvailable(campello_video)
 target_link_libraries(my_app PRIVATE campello::video)
 ```
