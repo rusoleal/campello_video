@@ -18,7 +18,7 @@ Each module is designed to work standalone, but integrates seamlessly into the e
 | Platform | Writes | Reads | Backend |
 |---|---|---|---|
 | macOS, iOS | ProRes (all five), H.264, HEVC | anything AVFoundation decodes | AVFoundation + VideoToolbox |
-| Windows | not yet (H.264 / HEVC planned) | not yet | Media Foundation (planned) |
+| Windows | H.264, HEVC (MPEG-4 only; HEVC needs a GPU encoder or Microsoft's HEVC extension) | MPEG-4, QuickTime (what the system decodes; no timecode) | Media Foundation |
 | Linux, Android, web | not yet | not yet | |
 
 ProRes is encoded on Apple platforms only: Apple licenses ProRes encoding, and only its own encoder is official. `canEncode(codec)` says what this device encodes; elsewhere `VideoWriter::create()` returns null with the reason.

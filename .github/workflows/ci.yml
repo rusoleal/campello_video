@@ -10,7 +10,8 @@ jobs:
   # ---------------------------------------------------------------------------
   # Build and test on each desktop platform. On macOS the round-trip tests
   # encode and decode real files (VideoToolbox runs on the hosted runners);
-  # elsewhere there is no backend yet, so they skip and the settings tests run.
+  # on Windows H.264 does (Media Foundation's software encoder); on Linux
+  # there is no backend yet, so they skip and the settings tests run.
   # ---------------------------------------------------------------------------
   tests:
     name: Tests (${{ matrix.name }})
@@ -49,6 +50,18 @@ jobs:
           ./build/tests/campello_video_tests --gtest_brief=0 | tee tests.log
           if grep -q "SKIPPED \] Codecs/" tests.log; then
             echo "a codec was skipped: no encoder for it on this runner"; exit 1
+          fi
+
+      # Windows encodes H.264 in software everywhere: a skip would mean the
+      # Media Foundation backend ran nothing. HEVC needs a GPU encoder (or
+      # Microsoft's extension), which hosted runners don't have.
+      - name: H.264 encoded (Windows)
+        if: startsWith(matrix.os, 'windows')
+        shell: bash
+        run: |
+          ./build/tests/Release/campello_video_tests.exe --gtest_brief=0 | tee tests.log
+          if grep -q "SKIPPED \] Codecs/EveryCodec.WritesFramesThatReadBackAlike/h264" tests.log; then
+            echo "H.264 was skipped: Media Foundation has no encoder on this runner"; exit 1
           fi
 
   # ---------------------------------------------------------------------------

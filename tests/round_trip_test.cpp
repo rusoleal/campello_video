@@ -110,7 +110,10 @@ TEST_P(EveryCodec, WritesFramesThatReadBackAlike) {
     s.frameRate = {24000, 1001};
     s.alpha = hasAlpha(codec);
     if (!isProRes(codec)) s.bitRate = 8'000'000;  // plenty: the comparison is about colour, not rate control
-    const std::string path = write(s, 12, std::string(codecName(codec)) + ".mov");
+    // QuickTime where the platform writes it (ProRes needs it), else MPEG-4.
+    if (!canWrite(Container::mov)) s.container = Container::mp4;
+    const std::string path =
+        write(s, 12, std::string(codecName(codec)) + (s.container == Container::mov ? ".mov" : ".mp4"));
 
     std::string error;
     auto reader = VideoReader::open(path, error);
@@ -232,10 +235,40 @@ TEST_F(RoundTrip, H264GoesInAnMp4) {
     EXPECT_EQ(reader->info().frames, 30);
 }
 
-TEST_F(RoundTrip, RowsCanBePadded) {
-    if (!canEncode(Codec::proRes422HQ)) GTEST_SKIP() << "no ProRes encoder";
+TEST_F(RoundTrip, AnHdFrameKeepsItsColour) {
+    // Encoders pick Rec.601 or Rec.709 by size when nothing says which: at HD
+    // sizes too, the colours come back as written.
+    if (!canEncode(Codec::h264)) GTEST_SKIP() << "no H.264 encoder";
     VideoSettings s;
-    s.codec = Codec::proRes422HQ;
+    s.codec = Codec::h264;
+    s.container = Container::mp4;
+    s.width = 1920;
+    s.height = 1080;
+    s.bitRate = 40'000'000;
+    const std::string path = write(s, 2, "hd.mp4");
+    std::string error;
+    auto reader = VideoReader::open(path, error);
+    ASSERT_NE(reader, nullptr) << error;
+    EXPECT_EQ(reader->info().width, 1920u);
+    EXPECT_EQ(reader->info().height, 1080u);
+    std::vector<std::uint8_t> rgba;
+    ASSERT_TRUE(reader->readFrame(rgba));
+    const auto expected = frameImage(0, 1920, 1080);
+    EXPECT_LT(rmse(expected, rgba, false, [](std::uint8_t) { return true; }), 2.0);
+    // Inside the bright square: one matrix for encoding and another for
+    // decoding moved it by 19 levels (230 200 60 came back 249 214 55).
+    const std::size_t square = (80 * 1920 + 40) * 4;
+    EXPECT_NEAR(rgba[square + 0], 230, 4);
+    EXPECT_NEAR(rgba[square + 1], 200, 4);
+    EXPECT_NEAR(rgba[square + 2], 60, 4);
+}
+
+TEST_F(RoundTrip, RowsCanBePadded) {
+    // ProRes where there is some, else H.264 in an MPEG-4 file.
+    VideoSettings s;
+    s.codec = canEncode(Codec::proRes422HQ) ? Codec::proRes422HQ : Codec::h264;
+    if (!canEncode(s.codec)) GTEST_SKIP() << "no encoder";
+    if (!canWrite(Container::mov)) s.container = Container::mp4;
     s.width = W;
     s.height = H;
     const auto tight = frameImage(3);
@@ -244,7 +277,7 @@ TEST_F(RoundTrip, RowsCanBePadded) {
     for (std::uint32_t y = 0; y < H; ++y) {
         std::copy_n(tight.data() + y * W * 4, W * 4, padded.data() + y * stride);
     }
-    const std::string path = (dir() / "padded.mov").string();
+    const std::string path = (dir() / (s.container == Container::mov ? "padded.mov" : "padded.mp4")).string();
     std::string error;
     auto writer = VideoWriter::create(path, s, error);
     ASSERT_NE(writer, nullptr) << error;
@@ -252,6 +285,17 @@ TEST_F(RoundTrip, RowsCanBePadded) {
     EXPECT_FALSE(writer->addFrame(padded.data(), W)) << "rows shorter than the frame";
     EXPECT_EQ(writer->error(), "rows are shorter than the frame's width");
     writer->finish();
+}
+
+TEST_F(RoundTrip, QuickTimeIsRefusedWhereItCantBeWritten) {
+    if (canWrite(Container::mov) || !canEncode(Codec::h264)) GTEST_SKIP() << "QuickTime is written here, or nothing is";
+    VideoSettings s;
+    s.codec = Codec::h264;
+    s.width = 64;
+    s.height = 64;
+    std::string error;
+    EXPECT_EQ(VideoWriter::create((dir() / "review.mov").string(), s, error), nullptr);
+    EXPECT_EQ(error, "QuickTime (.mov) files can't be written on Windows: use MPEG-4 (.mp4)");
 }
 
 TEST_F(RoundTrip, SaysWhyItCantWriteOrRead) {

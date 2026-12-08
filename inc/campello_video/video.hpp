@@ -63,8 +63,14 @@ struct VideoSettings {
 /// canEncode() for this one).
 [[nodiscard]] std::string validate(const VideoSettings& settings);
 
-/// True if this platform encodes `codec`: ProRes only on Apple platforms.
+/// True if this platform encodes `codec`: ProRes only on Apple platforms;
+/// H.264 and HEVC where the system has an encoder (Windows: HEVC needs a GPU
+/// encoder or Microsoft's HEVC extension).
 [[nodiscard]] bool canEncode(Codec codec) noexcept;
+
+/// True if this platform writes `container` files: both on Apple platforms,
+/// MPEG-4 only on Windows (Media Foundation has no QuickTime writer).
+[[nodiscard]] bool canWrite(Container container) noexcept;
 
 /// True for codecs that carry alpha (ProRes 4444).
 [[nodiscard]] bool hasAlpha(Codec codec) noexcept;

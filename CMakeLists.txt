@@ -40,6 +40,13 @@ if(APPLE)
         "-framework Foundation"
         "-framework VideoToolbox"
     )
+elseif(WIN32)
+    # Media Foundation: H.264 and HEVC in MPEG-4, reading MPEG-4 and QuickTime.
+    target_sources(campello_video PRIVATE
+        src/mediafoundation/video_writer.cpp
+        src/mediafoundation/video_reader.cpp
+    )
+    target_link_libraries(campello_video PRIVATE mfplat mfreadwrite mfuuid ole32)
 else()
     target_sources(campello_video PRIVATE src/unsupported/video_unsupported.cpp)
 endif()
