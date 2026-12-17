@@ -4,6 +4,8 @@ All notable changes to campello_video are documented here.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
 ### Added
 - **Android** (9 and later; MediaCodec and MediaMuxer, through the NDK): `VideoWriter` encodes H.264 and HEVC into MPEG-4 files with the device's encoder, or Android's software one for sizes it refuses; `VideoReader` decodes what the system can. Checked on a Galaxy Tab (Snapdragon): both codecs round-trip.
 - Tests: `Pixels.*` (the shared conversion against the exact maths), `RoundTrip.ATallFrameOfAnOddSizeKeepsItsPlaces` (1356x1920: encoders pad its rows).
