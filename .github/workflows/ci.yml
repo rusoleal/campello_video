@@ -83,3 +83,40 @@ jobs:
 
       - name: Build (iOS simulator)
         run: cmake --build build --config Release -- -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO
+
+  # ---------------------------------------------------------------------------
+  # Android: the tests on an emulator, which encodes in software. Phones'
+  # hardware encoders are checked by hand (README.md).
+  # ---------------------------------------------------------------------------
+  tests-android:
+    name: Tests (Android emulator)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=x86_64 -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static
+          cmake --build build --parallel
+
+      - name: Allow hardware acceleration (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # A skipped H.264 would mean the MediaCodec backend ran nothing.
+      - name: Test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          script: |
+            adb push build/tests/campello_video_tests /data/local/tmp/
+            adb shell "cd /data/local/tmp && TMPDIR=/data/local/tmp ./campello_video_tests; echo exit \$?" | tee tests.log
+            grep -q "^exit 0" tests.log
+            ! grep -q "SKIPPED \] Codecs/EveryCodec.WritesFramesThatReadBackAlike/h264" tests.log

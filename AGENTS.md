@@ -8,7 +8,9 @@ campello_video writes and reads video files through each platform's own encoders
 
 - `src/video.cpp`: settings, validation and codec names, shared by every platform.
 - `src/avfoundation/`: Apple platforms (Objective-C++ with ARC): `video_writer.mm` (AVAssetWriter), `video_reader.mm` (AVAssetReader), `fourcc.hpp`.
-- `src/mediafoundation/`: Windows: `video_writer.cpp` (`IMFSinkWriter`, MPEG-4 only), `video_reader.cpp` (`IMFSourceReader`), `media_foundation.hpp` (start-up, errors, Rec.709 Y'CbCr conversion done here rather than by Media Foundation).
+- `src/mediafoundation/`: Windows: `video_writer.cpp` (`IMFSinkWriter`, MPEG-4 only), `video_reader.cpp` (`IMFSourceReader`), `media_foundation.hpp` (start-up, errors, colours converted here, in `src/pixels.hpp`, rather than by Media Foundation).
+- `src/mediacodec/`: Android (NDK): `video_writer.cpp` (`AMediaCodec` + `AMediaMuxer`, MPEG-4 only), `video_reader.cpp` (`AMediaExtractor` + `AMediaCodec`), `media_codec.hpp` (owners, MediaFormat's numbers).
+- `src/pixels.hpp`: what Windows and Android share: Rec.709 Y'CbCr conversion, frame rates from frame times.
 - `src/unsupported/`: every other platform, until it has a backend: `canEncode()` is false, `create()` / `open()` say why.
 
 ## Build and test
@@ -17,7 +19,7 @@ campello_video writes and reads video files through each platform's own encoders
 cmake -B build && cmake --build build && ctest --test-dir build --output-on-failure
 ```
 
-`tests/settings_test.cpp` runs everywhere. `tests/round_trip_test.cpp` encodes and decodes real files and skips each codec the platform can't encode; CI fails on macOS if any codec is skipped.
+`tests/settings_test.cpp` runs everywhere. `tests/round_trip_test.cpp` encodes and decodes real files and skips each codec the platform can't encode; CI fails on macOS if any codec is skipped, and on Windows and Android if H.264 is. On Android the tests run on a device or an emulator (README.md).
 
 ## Rules
 

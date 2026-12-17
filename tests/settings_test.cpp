@@ -97,7 +97,7 @@ TEST(Settings, ProResIsOnlyOnApplePlatforms) {
     EXPECT_FALSE(canEncode(Codec::proRes422HQ));
     std::string error;
     EXPECT_EQ(VideoWriter::create("x.mov", hd(Codec::proRes422HQ), error), nullptr);
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__ANDROID__)
     EXPECT_EQ(error, "this device can't encode prores422hq");
 #else
     EXPECT_EQ(error, "this platform can't encode video yet");

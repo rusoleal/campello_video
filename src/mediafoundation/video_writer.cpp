@@ -72,25 +72,8 @@ public:
         BYTE* data = nullptr;
         hr = buffer->Lock(&data, nullptr, nullptr);
         if (FAILED(hr)) return fail(mf::describe(hr, "the frame's memory couldn't be written"));
-        const mf::YCbCr rec709;
         BYTE* chroma = data + width * height;
-        for (std::size_t y = 0; y < height; y += 2) {
-            const std::uint8_t* rows[2] = {rgba + y * bytesPerRow, rgba + (y + 1) * bytesPerRow};
-            for (std::size_t x = 0; x < width; x += 2) {
-                double cb = 0.0, cr = 0.0;
-                for (std::size_t dy = 0; dy < 2; ++dy) {
-                    for (std::size_t dx = 0; dx < 2; ++dx) {
-                        const std::uint8_t* p = rows[dy] + (x + dx) * 4;
-                        const double luma = rec709.luma(p[0], p[1], p[2]);
-                        data[(y + dy) * width + x + dx] = rec709.y(luma);
-                        cb += p[2] - luma;
-                        cr += p[0] - luma;
-                    }
-                }
-                chroma[(y / 2) * width + x] = rec709.chroma(cb / 4.0, rec709.kb);
-                chroma[(y / 2) * width + x + 1] = rec709.chroma(cr / 4.0, rec709.kr);
-            }
-        }
+        toRec709(rgba, bytesPerRow, width, height, {data, width, chroma, chroma + 1, width, 2});
         buffer->Unlock();
         buffer->SetCurrentLength(size);
 

@@ -47,6 +47,16 @@ elseif(WIN32)
         src/mediafoundation/video_reader.cpp
     )
     target_link_libraries(campello_video PRIVATE mfplat mfreadwrite mfuuid ole32)
+elseif(ANDROID)
+    # MediaCodec and MediaMuxer, through the NDK: H.264 and HEVC in MPEG-4.
+    if(ANDROID_PLATFORM_LEVEL AND ANDROID_PLATFORM_LEVEL LESS 28)
+        message(FATAL_ERROR "campello_video needs Android 9 (minSdk 28) or later")
+    endif()
+    target_sources(campello_video PRIVATE
+        src/mediacodec/video_writer.cpp
+        src/mediacodec/video_reader.cpp
+    )
+    target_link_libraries(campello_video PRIVATE mediandk)
 else()
     target_sources(campello_video PRIVATE src/unsupported/video_unsupported.cpp)
 endif()
@@ -67,6 +77,7 @@ else()
     # C++ sources only: Objective-C++ needs C casts (__bridge). Per source, as
     # the Xcode generator applies $<COMPILE_LANGUAGE> to every file.
     set_source_files_properties(src/video.cpp src/unsupported/video_unsupported.cpp
+                                src/mediacodec/video_writer.cpp src/mediacodec/video_reader.cpp
                                 PROPERTIES COMPILE_OPTIONS -Wold-style-cast)
 endif()
 

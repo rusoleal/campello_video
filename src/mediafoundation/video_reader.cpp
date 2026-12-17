@@ -12,7 +12,6 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
-#include <numeric>
 
 namespace systems::leal::campello_video {
 
@@ -45,22 +44,6 @@ std::optional<Codec> codecOf(const GUID& subtype, std::string& fourCC) {
         if (fourCC == codes[static_cast<int>(c)]) return c;
     }
     return std::nullopt;
-}
-
-/// The frame rate a file's rate stands for. MPEG-4 files store no rate:
-/// Media Foundation estimates it from the samples' durations (23.976 comes
-/// back as 10000000/417083), so a rate within 0.01 fps of a whole one, or of
-/// a whole one's NTSC kind (N x 1000/1001), is that rate exactly.
-FrameRate exactRate(UINT32 numerator, UINT32 denominator) {
-    const double fps = static_cast<double>(numerator) / denominator;
-    const double whole = std::round(fps);
-    if (whole >= 1.0 && std::abs(fps - whole) < 0.01) return FrameRate{static_cast<std::int32_t>(whole), 1};
-    const double ntsc = std::round(fps * 1.001);
-    if (ntsc >= 1.0 && std::abs(fps - ntsc * 1000.0 / 1001.0) < 0.01) {
-        return FrameRate{static_cast<std::int32_t>(ntsc) * 1000, 1001};
-    }
-    const UINT32 g = std::gcd(numerator, denominator);
-    return FrameRate{static_cast<std::int32_t>(numerator / g), static_cast<std::int32_t>(denominator / g)};
 }
 
 /// The part of a frame that is the picture: its display aperture if the
@@ -131,7 +114,7 @@ private:
         frameWidth_ = width;
         frameHeight_ = height;
         picture_ = pictureOf(type.Get());
-        colour_ = mf::YCbCr::of(type.Get());
+        colour_ = mf::colourOf(type.Get());
         stride_ = static_cast<LONG>(width);
         UINT32 stride = 0;
         if (SUCCEEDED(type->GetUINT32(MF_MT_DEFAULT_STRIDE, &stride))) stride_ = static_cast<LONG>(stride);
@@ -189,7 +172,7 @@ private:
     std::uint32_t frameWidth_ = 0;
     std::uint32_t frameHeight_ = 0;
     Area picture_;
-    mf::YCbCr colour_;
+    YCbCr colour_;
     LONG stride_ = 0;
     bool ended_ = false;
 };
@@ -211,7 +194,7 @@ std::unique_ptr<VideoReader> VideoReader::open(const std::string& path, std::str
     ComPtr<IMFAttributes> attributes;
     HRESULT hr = MFCreateAttributes(&attributes, 1);
     // Other 4:2:0 layouts (P010...) become NV12; the colours are converted
-    // here (mf::YCbCr), not by Media Foundation.
+    // here (pixels.hpp), not by Media Foundation.
     if (SUCCEEDED(hr)) hr = attributes->SetUINT32(MF_SOURCE_READER_ENABLE_ADVANCED_VIDEO_PROCESSING, TRUE);
     ComPtr<IMFSourceReader> reader;
     if (SUCCEEDED(hr)) hr = MFCreateSourceReaderFromURL(file.c_str(), attributes.Get(), &reader);

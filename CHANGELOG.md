@@ -4,6 +4,13 @@ All notable changes to campello_video are documented here.
 
 ## [Unreleased]
 
+### Added
+- **Android** (9 and later; MediaCodec and MediaMuxer, through the NDK): `VideoWriter` encodes H.264 and HEVC into MPEG-4 files with the device's encoder, or Android's software one for sizes it refuses; `VideoReader` decodes what the system can. Checked on a Galaxy Tab (Snapdragon): both codecs round-trip.
+- Tests: `Pixels.*` (the shared conversion against the exact maths), `RoundTrip.ATallFrameOfAnOddSizeKeepsItsPlaces` (1356x1920: encoders pad its rows).
+
+### Changed
+- Windows: RGBA to Y'CbCr in fixed point (with NEON on ARM) instead of floating point, shared with Android.
+
 ## [0.3.0] - 2026-12-08
 
 ### Added

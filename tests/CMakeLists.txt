@@ -12,9 +12,13 @@ FetchContent_MakeAvailable(googletest)
 # and skips each codec this platform can't encode (all of them, off Apple).
 add_executable(campello_video_tests
     settings_test.cpp
+    pixels_test.cpp
     round_trip_test.cpp
 )
 target_link_libraries(campello_video_tests PRIVATE campello_video GTest::gtest_main)
 
-include(GoogleTest)
-gtest_discover_tests(campello_video_tests DISCOVERY_TIMEOUT 60)
+# Cross-compiled (Android), they run on the device: see README.md.
+if(NOT CMAKE_CROSSCOMPILING)
+    include(GoogleTest)
+    gtest_discover_tests(campello_video_tests DISCOVERY_TIMEOUT 60)
+endif()

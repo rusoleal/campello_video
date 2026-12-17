@@ -1,5 +1,5 @@
 // Encodes clips for real and reads them back. Each codec this platform can't
-// encode is skipped (all of them, off Apple platforms).
+// encode is skipped (ProRes, off Apple platforms).
 
 #include <campello_video/campello_video.hpp>
 
@@ -263,6 +263,33 @@ TEST_F(RoundTrip, AnHdFrameKeepsItsColour) {
     EXPECT_NEAR(rgba[square + 2], 60, 4);
 }
 
+TEST_F(RoundTrip, ATallFrameOfAnOddSizeKeepsItsPlaces) {
+    // 1356 isn't a multiple of 8: encoders pad its rows, and a wrong stride
+    // would shear the picture or shift its colours.
+    if (!canEncode(Codec::h264)) GTEST_SKIP() << "no H.264 encoder";
+    VideoSettings s;
+    s.codec = Codec::h264;
+    s.container = Container::mp4;
+    s.width = 1356;
+    s.height = 1920;
+    s.frameRate = {30, 1};
+    s.bitRate = 40'000'000;
+    const std::string path = write(s, 5, "tall.mp4");
+    std::string error;
+    auto reader = VideoReader::open(path, error);
+    ASSERT_NE(reader, nullptr) << error;
+    EXPECT_EQ(reader->info().width, 1356u);
+    EXPECT_EQ(reader->info().height, 1920u);
+    EXPECT_EQ(reader->info().frames, 5);
+    EXPECT_EQ(reader->info().frameRate, (FrameRate{30, 1}));
+    std::vector<std::uint8_t> rgba;
+    int read = 0;
+    for (; reader->readFrame(rgba); ++read) {
+        EXPECT_LT(rmse(frameImage(read, 1356, 1920), rgba, false, [](std::uint8_t) { return true; }), 2.0) << "frame " << read;
+    }
+    EXPECT_EQ(read, 5) << reader->error();
+}
+
 TEST_F(RoundTrip, RowsCanBePadded) {
     // ProRes where there is some, else H.264 in an MPEG-4 file.
     VideoSettings s;
@@ -295,7 +322,11 @@ TEST_F(RoundTrip, QuickTimeIsRefusedWhereItCantBeWritten) {
     s.height = 64;
     std::string error;
     EXPECT_EQ(VideoWriter::create((dir() / "review.mov").string(), s, error), nullptr);
+#if defined(__ANDROID__)
+    EXPECT_EQ(error, "QuickTime (.mov) files can't be written on Android: use MPEG-4 (.mp4)");
+#else
     EXPECT_EQ(error, "QuickTime (.mov) files can't be written on Windows: use MPEG-4 (.mp4)");
+#endif
 }
 
 TEST_F(RoundTrip, SaysWhyItCantWriteOrRead) {

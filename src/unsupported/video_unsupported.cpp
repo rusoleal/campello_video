@@ -1,4 +1,4 @@
-// Platforms without a backend yet (Linux, Android, the web): no
+// Platforms without a backend yet (Linux, the web): no
 // encoder, no decoder. See TODO.md.
 
 #include <campello_video/video_reader.hpp>

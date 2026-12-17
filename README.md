@@ -19,7 +19,8 @@ Each module is designed to work standalone, but integrates seamlessly into the e
 |---|---|---|---|
 | macOS, iOS | ProRes (all five), H.264, HEVC | anything AVFoundation decodes | AVFoundation + VideoToolbox |
 | Windows | H.264, HEVC (MPEG-4 only; HEVC needs a GPU encoder or Microsoft's HEVC extension) | MPEG-4, QuickTime (what the system decodes; no timecode) | Media Foundation |
-| Linux, Android, web | not yet | not yet | |
+| Android 9 and later | H.264, HEVC (MPEG-4 only) | what the system decodes (no timecode) | MediaCodec + MediaMuxer |
+| Linux, web | not yet | not yet | |
 
 ProRes is encoded on Apple platforms only: Apple licenses ProRes encoding, and only its own encoder is official. `canEncode(codec)` says what this device encodes; elsewhere `VideoWriter::create()` returns null with the reason.
 
@@ -80,6 +81,18 @@ target_link_libraries(my_app PRIVATE campello::video)
 ```
 
 On Apple platforms the library compiles Objective-C++. A project that uses Objective-C++ itself should `enable_language(OBJCXX)` in its own top-level `CMakeLists.txt` before fetching it.
+
+### Tests on Android
+
+They run on a device or an emulator:
+
+```bash
+cmake -B build-android -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake \
+      -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static
+cmake --build build-android
+adb push build-android/tests/campello_video_tests /data/local/tmp/
+adb shell "TMPDIR=/data/local/tmp /data/local/tmp/campello_video_tests"
+```
 
 ## License
 
