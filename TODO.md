@@ -7,7 +7,8 @@
 - [ ] Windows: QuickTime files (and so timecode tracks): Media Foundation has no QuickTime writer
 - [ ] Windows: an alpha-capable codec
 - [ ] Linux: an optional FFmpeg backend (LGPL, dynamically linked): H.264 / HEVC, DNxHR for an alpha-capable editing codec
-- [ ] Android: MediaCodec + MediaMuxer
+- [x] Android: MediaCodec + MediaMuxer: H.264 and HEVC to MP4, hardware where there is some; reading with MediaExtractor
+- [ ] Android: frames from a GPU surface (`AMediaCodec_createInputSurface`), no readback
 
 ## Writing
 - [ ] Zero copy on Apple platforms: frames drawn straight into IOSurface-backed `CVPixelBuffer`s (campello_gpu's external images), no readback

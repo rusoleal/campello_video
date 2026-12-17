@@ -65,11 +65,12 @@ struct VideoSettings {
 
 /// True if this platform encodes `codec`: ProRes only on Apple platforms;
 /// H.264 and HEVC where the system has an encoder (Windows: HEVC needs a GPU
-/// encoder or Microsoft's HEVC extension).
+/// encoder or Microsoft's HEVC extension). Android makes the encoder to
+/// find out, the first time it's asked about each.
 [[nodiscard]] bool canEncode(Codec codec) noexcept;
 
 /// True if this platform writes `container` files: both on Apple platforms,
-/// MPEG-4 only on Windows (Media Foundation has no QuickTime writer).
+/// MPEG-4 only on Windows and Android (neither has a QuickTime writer).
 [[nodiscard]] bool canWrite(Container container) noexcept;
 
 /// True for codecs that carry alpha (ProRes 4444).

@@ -5,6 +5,8 @@
 
 #include <campello_video/video.hpp>
 
+#include "../pixels.hpp"
+
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -16,8 +18,6 @@
 #include <mfidl.h>
 #include <wrl/client.h>
 
-#include <algorithm>
-#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <optional>
@@ -96,57 +96,17 @@ inline std::optional<GUID> formatOf(Codec codec) noexcept {
     }
 }
 
-/// Y'CbCr <-> R'G'B' (8 bits). Done here rather than by Media Foundation's
+/// The coefficients and range a media type says, Rec.709 limited if it says
+/// nothing. Converted here (pixels.hpp) rather than by Media Foundation's
 /// converters, which pick Rec.601 or Rec.709 by frame size and ignore the
 /// types' colour tags: a 1080p frame came back over-saturated.
-struct YCbCr {
-    double kr = 0.2126;  ///< Rec.709; Rec.601 is 0.299
-    double kb = 0.0722;  ///< Rec.709; Rec.601 is 0.114
-    bool fullRange = false;  ///< 0-255 rather than 16-235 (chroma 16-240)
-
-    /// The coefficients and range a media type says, Rec.709 limited if it
-    /// says nothing (what this library writes, and HD's default).
-    static YCbCr of(IMFMediaType* type) noexcept {
-        YCbCr c;
-        UINT32 matrix = 0;
-        if (SUCCEEDED(type->GetUINT32(MF_MT_YUV_MATRIX, &matrix)) && matrix == MFVideoTransferMatrix_BT601) {
-            c.kr = 0.299;
-            c.kb = 0.114;
-        }
-        UINT32 range = 0;
-        c.fullRange = SUCCEEDED(type->GetUINT32(MF_MT_VIDEO_NOMINAL_RANGE, &range)) && range == MFNominalRange_0_255;
-        return c;
-    }
-
-    [[nodiscard]] static std::uint8_t byte(double v) noexcept {
-        return static_cast<std::uint8_t>(std::clamp(std::lround(v), 0L, 255L));
-    }
-
-    /// Luma of an R'G'B' pixel, 0-255 before range scaling.
-    [[nodiscard]] double luma(double r, double g, double b) const noexcept { return kr * r + (1.0 - kr - kb) * g + kb * b; }
-
-    [[nodiscard]] std::uint8_t y(double luma) const noexcept {
-        return byte(fullRange ? luma : 16.0 + luma * 219.0 / 255.0);
-    }
-    /// Cb from (B' - Y'), Cr from (R' - Y'), with `k` kb or kr.
-    [[nodiscard]] std::uint8_t chroma(double difference, double k) const noexcept {
-        const double scale = fullRange ? 1.0 : 224.0 / 255.0;
-        return byte(128.0 + difference / (2.0 * (1.0 - k)) * scale);
-    }
-
-    /// R'G'B' (0-255) of a Y'CbCr sample.
-    void rgb(std::uint8_t y8, std::uint8_t cb8, std::uint8_t cr8, std::uint8_t* out) const noexcept {
-        const double yy = fullRange ? y8 : (y8 - 16.0) * 255.0 / 219.0;
-        const double scale = fullRange ? 1.0 : 255.0 / 224.0;
-        const double pb = (cb8 - 128.0) * scale;
-        const double pr = (cr8 - 128.0) * scale;
-        const double r = yy + 2.0 * (1.0 - kr) * pr;
-        const double b = yy + 2.0 * (1.0 - kb) * pb;
-        const double g = (yy - kr * r - kb * b) / (1.0 - kr - kb);
-        out[0] = byte(r);
-        out[1] = byte(g);
-        out[2] = byte(b);
-    }
-};
+inline YCbCr colourOf(IMFMediaType* type) noexcept {
+    YCbCr c;
+    UINT32 matrix = 0;
+    if (SUCCEEDED(type->GetUINT32(MF_MT_YUV_MATRIX, &matrix)) && matrix == MFVideoTransferMatrix_BT601) c.useRec601();
+    UINT32 range = 0;
+    c.fullRange = SUCCEEDED(type->GetUINT32(MF_MT_VIDEO_NOMINAL_RANGE, &range)) && range == MFNominalRange_0_255;
+    return c;
+}
 
 } // namespace systems::leal::campello_video::mf
