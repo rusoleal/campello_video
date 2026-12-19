@@ -5,6 +5,7 @@
 - [x] Windows: Media Foundation (`IMFSinkWriter`): H.264 and HEVC to MP4, hardware where there is some; reading with `IMFSourceReader`
 - [ ] Windows: a colour description (Rec.709) in the stream's VUI. Microsoft's software encoder and Intel's ignore `CODECAPI_AVEncVideoOutputColor*`, so files carry none and players guess from the size (Rec.709 at HD, maybe Rec.601 below): write it into the SPS ourselves
 - [x] QuickTime files with timecode, and an alpha-capable codec, on every platform: QuickTime Animation, written and read by this library (`src/quicktime`, 0.5.0)
+- [ ] Windows: `canEncode(Codec::hevc)` can be true with no HEVC decoder (an Intel GPU encodes, but reading needs Microsoft's HEVC extension): the HEVC round trip fails on such a machine (Intel Iris 550, 2026-12-19). Say so in `open()`'s error, and skip the read in the test when there's no decoder
 - [ ] Windows: H.264 and HEVC in QuickTime files (with timecode): Media Foundation's encoders into this library's own QuickTime writer
 - [ ] Animation: delta frames when writing (only the lines that changed), for smaller files of mostly still graphics
 - [ ] Linux: an optional FFmpeg backend (LGPL, dynamically linked): H.264 / HEVC, DNxHR for an alpha-capable editing codec
