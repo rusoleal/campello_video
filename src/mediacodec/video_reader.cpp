@@ -2,6 +2,7 @@
 // 4:2:0 frames converted here. Timecode tracks aren't read.
 
 #include <campello_video/video_reader.hpp>
+#include "../native.hpp"
 
 #include "media_codec.hpp"
 
@@ -168,7 +169,7 @@ private:
 
 } // namespace
 
-std::unique_ptr<VideoReader> VideoReader::open(const std::string& path, std::string& error) {
+std::unique_ptr<VideoReader> detail::openNativeReader(const std::string& path, std::string& error) {
     mc::File file(::open(path.c_str(), O_RDONLY | O_CLOEXEC));
     struct stat about{};
     if (file.get() < 0 || ::fstat(file.get(), &about) != 0) {

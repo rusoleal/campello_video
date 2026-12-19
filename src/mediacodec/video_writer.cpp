@@ -3,6 +3,7 @@
 // QuickTime writer.
 
 #include <campello_video/video_writer.hpp>
+#include "../native.hpp"
 
 #include "media_codec.hpp"
 
@@ -245,9 +246,9 @@ bool startEncoder(AMediaCodec* codec, const VideoSettings& s, std::int32_t colou
 
 } // namespace
 
-bool canWrite(Container container) noexcept { return container == Container::mp4; }
+bool detail::canWriteNative(Container container) noexcept { return container == Container::mp4; }
 
-bool canEncode(Codec codec) noexcept {
+bool detail::canEncodeNative(Codec codec) noexcept {
     const auto has = [](Codec c) { return mc::CodecPtr(AMediaCodec_createEncoderByType(mc::mimeOf(c))) != nullptr; };
     // Asked once: it makes the encoder.
     if (codec == Codec::h264) {
@@ -261,7 +262,7 @@ bool canEncode(Codec codec) noexcept {
     return false;
 }
 
-std::unique_ptr<VideoWriter> VideoWriter::create(const std::string& path, const VideoSettings& settings,
+std::unique_ptr<VideoWriter> detail::createNativeWriter(const std::string& path, const VideoSettings& settings,
                                                  std::string& error) {
     error = validate(settings);
     if (!error.empty()) return nullptr;

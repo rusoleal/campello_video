@@ -3,6 +3,7 @@
 // timecode tracks aren't read (Media Foundation doesn't expose them).
 
 #include <campello_video/video_reader.hpp>
+#include "../native.hpp"
 
 #include "media_foundation.hpp"
 
@@ -179,7 +180,7 @@ private:
 
 } // namespace
 
-std::unique_ptr<VideoReader> VideoReader::open(const std::string& path, std::string& error) {
+std::unique_ptr<VideoReader> detail::openNativeReader(const std::string& path, std::string& error) {
     const std::wstring file = mf::widePath(path);
     std::error_code missing;
     if (!std::filesystem::exists(std::filesystem::path(file), missing)) {

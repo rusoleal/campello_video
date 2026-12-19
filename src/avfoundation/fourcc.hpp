@@ -19,13 +19,14 @@ inline FourCharCode fourCC(Codec codec) noexcept {
         case Codec::proRes4444: return kCMVideoCodecType_AppleProRes4444;
         case Codec::h264: return kCMVideoCodecType_H264;
         case Codec::hevc: return kCMVideoCodecType_HEVC;
+        case Codec::animation: return kCMVideoCodecType_Animation;
     }
     return 0;
 }
 
 inline std::optional<Codec> codecOf(FourCharCode code) noexcept {
     for (Codec c : {Codec::proRes422Proxy, Codec::proRes422LT, Codec::proRes422, Codec::proRes422HQ, Codec::proRes4444,
-                    Codec::h264, Codec::hevc}) {
+                    Codec::h264, Codec::hevc, Codec::animation}) {
         if (fourCC(c) == code) return c;
     }
     return std::nullopt;

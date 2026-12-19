@@ -39,7 +39,7 @@ TEST(Settings, SaysWhatIsWrong) {
     EXPECT_EQ(validate(s), "the frame rate must be positive");
     s = hd(Codec::h264);
     s.alpha = true;
-    EXPECT_EQ(validate(s), "only ProRes 4444 keeps alpha, not h264");
+    EXPECT_EQ(validate(s), "only ProRes 4444 and Animation keep alpha, not h264");
     s = hd(Codec::proRes422);
     s.container = Container::mp4;
     EXPECT_EQ(validate(s), "ProRes goes in a QuickTime (.mov) file");
@@ -66,20 +66,35 @@ TEST(Settings, SaysWhatIsWrong) {
 
 TEST(Settings, CodecsHaveStableNames) {
     for (Codec c : {Codec::proRes422Proxy, Codec::proRes422LT, Codec::proRes422, Codec::proRes422HQ, Codec::proRes4444,
-                    Codec::h264, Codec::hevc}) {
+                    Codec::h264, Codec::hevc, Codec::animation}) {
         EXPECT_EQ(codecFromName(codecName(c)), c) << codecName(c);
     }
     EXPECT_EQ(codecName(Codec::proRes4444), "prores4444");
     EXPECT_EQ(codecFromName("ProRes422HQ"), Codec::proRes422HQ);
+    EXPECT_EQ(codecName(Codec::animation), "animation");
     EXPECT_EQ(codecFromName("mpeg2"), std::nullopt);
 }
 
-TEST(Settings, OnlyProRes4444KeepsAlpha) {
+TEST(Settings, ProRes4444AndAnimationKeepAlpha) {
     EXPECT_TRUE(hasAlpha(Codec::proRes4444));
+    EXPECT_TRUE(hasAlpha(Codec::animation));
+    EXPECT_FALSE(isProRes(Codec::animation));
     EXPECT_FALSE(hasAlpha(Codec::proRes422HQ));
     EXPECT_FALSE(hasAlpha(Codec::h264));
     EXPECT_TRUE(isProRes(Codec::proRes422Proxy));
     EXPECT_FALSE(isProRes(Codec::hevc));
+}
+
+TEST(Settings, AnimationIsQuickTimeEverywhere) {
+    EXPECT_TRUE(canEncode(Codec::animation));
+    EXPECT_TRUE(canWrite(Codec::animation, Container::mov));
+    EXPECT_FALSE(canWrite(Codec::animation, Container::mp4));
+    EXPECT_FALSE(canWrite(Codec::proRes422HQ, Container::mp4));
+    VideoSettings s = hd(Codec::animation);
+    s.alpha = true;
+    EXPECT_EQ(validate(s), "");
+    s.container = Container::mp4;
+    EXPECT_EQ(validate(s), "Animation goes in a QuickTime (.mov) file");
 }
 
 TEST(Settings, TheExtensionNamesTheContainer) {

@@ -110,8 +110,9 @@ TEST_P(EveryCodec, WritesFramesThatReadBackAlike) {
     s.frameRate = {24000, 1001};
     s.alpha = hasAlpha(codec);
     if (!isProRes(codec)) s.bitRate = 8'000'000;  // plenty: the comparison is about colour, not rate control
-    // QuickTime where the platform writes it (ProRes needs it), else MPEG-4.
-    if (!canWrite(Container::mov)) s.container = Container::mp4;
+    // QuickTime where the platform writes it (ProRes and Animation need it),
+    // else MPEG-4.
+    if (!canWrite(codec, Container::mov)) s.container = Container::mp4;
     const std::string path =
         write(s, 12, std::string(codecName(codec)) + (s.container == Container::mov ? ".mov" : ".mp4"));
 
@@ -127,8 +128,9 @@ TEST_P(EveryCodec, WritesFramesThatReadBackAlike) {
     EXPECT_EQ(info.alpha, hasAlpha(codec));
     EXPECT_EQ(info.timecodeStart, std::nullopt);
 
-    // Lossy, but close: ProRes nearly exact, the review codecs a little off.
-    const double tolerance = isProRes(codec) ? 3.0 : 6.0;
+    // Lossy, but close: ProRes nearly exact, the review codecs a little off;
+    // Animation exact.
+    const double tolerance = codec == Codec::animation ? 0.001 : isProRes(codec) ? 3.0 : 6.0;
     std::vector<std::uint8_t> rgba;
     int read = 0;
     while (reader->readFrame(rgba)) {
@@ -150,7 +152,8 @@ TEST_P(EveryCodec, WritesFramesThatReadBackAlike) {
 
 INSTANTIATE_TEST_SUITE_P(Codecs, EveryCodec,
                          ::testing::Values(Codec::proRes422Proxy, Codec::proRes422LT, Codec::proRes422,
-                                           Codec::proRes422HQ, Codec::proRes4444, Codec::h264, Codec::hevc),
+                                           Codec::proRes422HQ, Codec::proRes4444, Codec::h264, Codec::hevc,
+                                           Codec::animation),
                          [](const auto& param) { return std::string(codecName(param.param)); });
 
 TEST_F(RoundTrip, AStraightAlphaEdgeKeepsItsColour) {
@@ -351,4 +354,106 @@ TEST_F(RoundTrip, SaysWhyItCantWriteOrRead) {
     EXPECT_FALSE(writer->addFrame(black.data()));
     EXPECT_EQ(writer->error(), "the file is already finished");
     EXPECT_FALSE(writer->finish()) << "only once";
+}
+
+// --- QuickTime Animation: this library's own, on every platform ---------------
+
+TEST_F(RoundTrip, AnimationIsLossless) {
+    for (const bool alpha : {true, false}) {
+        VideoSettings s;
+        s.codec = Codec::animation;
+        s.width = W;
+        s.height = H;
+        s.frameRate = {24, 1};
+        s.alpha = alpha;
+        const std::string path = write(s, 6, alpha ? "animation_alpha.mov" : "animation.mov");
+        std::string error;
+        auto reader = VideoReader::open(path, error);
+        ASSERT_NE(reader, nullptr) << error;
+        EXPECT_EQ(reader->info().codec, Codec::animation);
+        EXPECT_EQ(reader->info().fourCC, "rle ");
+        EXPECT_EQ(reader->info().alpha, alpha);
+        EXPECT_EQ(reader->info().frames, 6);
+        EXPECT_EQ(reader->info().frameRate, (FrameRate{24, 1}));
+        std::vector<std::uint8_t> rgba;
+        for (int n = 0; n < 6; ++n) {
+            ASSERT_TRUE(reader->readFrame(rgba)) << reader->error();
+            auto expected = frameImage(n);
+            if (!alpha) {
+                for (std::size_t i = 3; i < expected.size(); i += 4) expected[i] = 255;
+            }
+            EXPECT_EQ(rgba, expected) << "frame " << n << (alpha ? " with alpha" : "");
+        }
+        EXPECT_FALSE(reader->readFrame(rgba));
+        EXPECT_EQ(reader->error(), "");
+    }
+}
+
+TEST_F(RoundTrip, AnimationCarriesATimecodeTrack) {
+    VideoSettings s;
+    s.codec = Codec::animation;
+    s.width = 64;
+    s.height = 36;
+    s.frameRate = {25, 1};
+    s.timecodeStart = 10 * 3600 * 25;  // 10:00:00:00
+    const std::string path = write(s, 50, "animation_timecode.mov");
+    std::string error;
+    auto reader = VideoReader::open(path, error);
+    ASSERT_NE(reader, nullptr) << error;
+    EXPECT_EQ(reader->info().timecodeStart, 10 * 3600 * 25);
+    EXPECT_FALSE(reader->info().dropFrame);
+    EXPECT_EQ(reader->info().frames, 50);
+}
+
+TEST_F(RoundTrip, AnimationCarriesADropFrameTimecode) {
+    VideoSettings s;
+    s.codec = Codec::animation;
+    s.width = 64;
+    s.height = 36;
+    s.frameRate = {30000, 1001};
+    s.timecodeStart = 107892;  // 01:00:00;00 in drop-frame
+    s.dropFrame = true;
+    const std::string path = write(s, 30, "animation_drop_frame.mov");
+    std::string error;
+    auto reader = VideoReader::open(path, error);
+    ASSERT_NE(reader, nullptr) << error;
+    EXPECT_EQ(reader->info().timecodeStart, 107892);
+    EXPECT_TRUE(reader->info().dropFrame);
+    EXPECT_EQ(reader->info().frameRate, (FrameRate{30000, 1001}));
+}
+
+TEST_F(RoundTrip, AnimationTakesPaddedRows) {
+    VideoSettings s;
+    s.codec = Codec::animation;
+    s.width = 64;
+    s.height = 36;
+    s.alpha = true;
+    const std::size_t stride = 64 * 4 + 32;
+    const auto tight = frameImage(3, 64, 36);
+    std::vector<std::uint8_t> padded(stride * 36, 0xAB);
+    for (std::size_t y = 0; y < 36; ++y) {
+        std::copy_n(tight.data() + y * 64 * 4, 64 * 4, padded.data() + y * stride);
+    }
+    const std::string path = (dir() / "animation_padded.mov").string();
+    std::string error;
+    auto writer = VideoWriter::create(path, s, error);
+    ASSERT_NE(writer, nullptr) << error;
+    ASSERT_TRUE(writer->addFrame(padded.data(), stride));
+    ASSERT_TRUE(writer->finish());
+    auto reader = VideoReader::open(path, error);
+    ASSERT_NE(reader, nullptr) << error;
+    std::vector<std::uint8_t> rgba;
+    ASSERT_TRUE(reader->readFrame(rgba));
+    EXPECT_EQ(rgba, tight);
+}
+
+TEST_F(RoundTrip, AnimationWontGoInAnMp4) {
+    VideoSettings s;
+    s.codec = Codec::animation;
+    s.container = Container::mp4;
+    s.width = 64;
+    s.height = 36;
+    std::string error;
+    EXPECT_EQ(VideoWriter::create((dir() / "x.mp4").string(), s, error), nullptr);
+    EXPECT_EQ(error, "Animation goes in a QuickTime (.mov) file");
 }
