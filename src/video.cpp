@@ -8,7 +8,7 @@ namespace systems::leal::campello_video {
 
 namespace {
 
-constexpr std::array<std::pair<Codec, std::string_view>, 7> NAMES{{
+constexpr std::array<std::pair<Codec, std::string_view>, 8> NAMES{{
     {Codec::proRes422Proxy, "prores422proxy"},
     {Codec::proRes422LT, "prores422lt"},
     {Codec::proRes422, "prores422"},
@@ -16,6 +16,7 @@ constexpr std::array<std::pair<Codec, std::string_view>, 7> NAMES{{
     {Codec::proRes4444, "prores4444"},
     {Codec::h264, "h264"},
     {Codec::hevc, "hevc"},
+    {Codec::animation, "animation"},
 }};
 
 bool equalsIgnoringCase(std::string_view a, std::string_view b) noexcept {
@@ -33,9 +34,12 @@ std::string validate(const VideoSettings& s) {
     }
     if (s.frameRate.numerator <= 0 || s.frameRate.denominator <= 0) return "the frame rate must be positive";
     if (s.alpha && !hasAlpha(s.codec)) {
-        return "only ProRes 4444 keeps alpha, not " + std::string(codecName(s.codec));
+        return "only ProRes 4444 and Animation keep alpha, not " + std::string(codecName(s.codec));
     }
     if (isProRes(s.codec) && s.container != Container::mov) return "ProRes goes in a QuickTime (.mov) file";
+    if (s.codec == Codec::animation && s.container != Container::mov) {
+        return "Animation goes in a QuickTime (.mov) file";
+    }
     if (s.timecodeStart) {
         if (s.container != Container::mov) return "a timecode track needs a QuickTime (.mov) file";
         if (*s.timecodeStart < 0) return "the timecode can't start before zero";
@@ -51,7 +55,7 @@ std::string validate(const VideoSettings& s) {
     return {};
 }
 
-bool hasAlpha(Codec codec) noexcept { return codec == Codec::proRes4444; }
+bool hasAlpha(Codec codec) noexcept { return codec == Codec::proRes4444 || codec == Codec::animation; }
 
 bool isProRes(Codec codec) noexcept {
     switch (codec) {
@@ -63,6 +67,7 @@ bool isProRes(Codec codec) noexcept {
             return true;
         case Codec::h264:
         case Codec::hevc:
+        case Codec::animation:
             return false;
     }
     return false;

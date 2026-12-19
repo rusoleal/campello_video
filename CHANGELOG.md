@@ -4,6 +4,16 @@ All notable changes to campello_video are documented here.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-19
+
+### Added
+- **QuickTime Animation** (`Codec::animation`, 'rle '): lossless, with alpha (32-bit) or without (24-bit), in a QuickTime file with a timecode track (drop-frame too). This library writes and reads it itself (`src/quicktime`: the codec, the movie index), so it's the same on every platform: Windows, Android and Linux get QuickTime files, alpha and timecode, which their system encoders don't give. Key frames only; the reader also takes delta frames. ffmpeg reads the files (pixels, rate and timecode checked); After Effects, Premiere, Resolve and Nuke read Animation. Current macOS has no Animation decoder: use ProRes there.
+- `canWrite(codec, container)`: whether this platform writes that codec in that container.
+- Tests: `RoundTrip.Animation*`, `EveryCodec` with Animation (exact), `AnimationCodec.*`, `QuickTimeMovie.*` (a file ffmpeg wrote, with delta frames).
+
+### Changed
+- `hasAlpha()` is also true for Animation; `validate()` takes alpha with Animation, and wants a QuickTime file for it.
+
 ## [0.4.0] - 2026-12-17
 
 ### Added

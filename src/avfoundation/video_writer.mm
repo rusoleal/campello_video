@@ -1,6 +1,7 @@
 // Apple platforms: AVAssetWriter, with VideoToolbox's encoders (ARC).
 
 #include <campello_video/video_writer.hpp>
+#include "../native.hpp"
 
 #include "fourcc.hpp"
 
@@ -27,6 +28,7 @@ NSString* avCodec(Codec codec) {
         case Codec::proRes4444: return AVVideoCodecTypeAppleProRes4444;
         case Codec::h264: return AVVideoCodecTypeH264;
         case Codec::hevc: return AVVideoCodecTypeHEVC;
+        case Codec::animation: break;  // src/quicktime writes it, never AVFoundation
     }
     return AVVideoCodecTypeH264;
 }
@@ -187,9 +189,9 @@ private:
 
 } // namespace
 
-bool canWrite(Container) noexcept { return true; }
+bool detail::canWriteNative(Container) noexcept { return true; }
 
-bool canEncode(Codec codec) noexcept {
+bool detail::canEncodeNative(Codec codec) noexcept {
     CFArrayRef list = nullptr;
     if (VTCopyVideoEncoderList(nullptr, &list) != noErr || list == nullptr) return false;
     const FourCharCode wanted = fourCC(codec);
@@ -206,7 +208,7 @@ bool canEncode(Codec codec) noexcept {
     return found;
 }
 
-std::unique_ptr<VideoWriter> VideoWriter::create(const std::string& path, const VideoSettings& settings,
+std::unique_ptr<VideoWriter> detail::createNativeWriter(const std::string& path, const VideoSettings& settings,
                                                  std::string& error) {
     error = validate(settings);
     if (!error.empty()) return nullptr;

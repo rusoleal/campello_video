@@ -1,6 +1,7 @@
 // Apple platforms: AVAssetReader (ARC).
 
 #include <campello_video/video_reader.hpp>
+#include "../native.hpp"
 
 #include "fourcc.hpp"
 
@@ -125,7 +126,7 @@ private:
 
 } // namespace
 
-std::unique_ptr<VideoReader> VideoReader::open(const std::string& path, std::string& error) {
+std::unique_ptr<VideoReader> detail::openNativeReader(const std::string& path, std::string& error) {
     @autoreleasepool {
         NSURL* url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:path.c_str()]];
         if (![[NSFileManager defaultManager] fileExistsAtPath:url.path]) {

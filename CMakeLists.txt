@@ -2,8 +2,8 @@ cmake_minimum_required(VERSION 3.22.1)
 
 project(
     campello_video
-    VERSION 0.4.0
-    DESCRIPTION "Video files through the platform's own encoders: ProRes, H.264 and HEVC"
+    VERSION 0.5.0
+    DESCRIPTION "Video files: ProRes, H.264 and HEVC through the platform's own encoders; QuickTime Animation everywhere"
     LANGUAGES CXX
 )
 
@@ -24,7 +24,14 @@ if(APPLE)
 endif()
 
 # ── Library ──────────────────────────────────────────────────────────────────
-add_library(campello_video src/video.cpp)
+add_library(campello_video
+    src/video.cpp
+    src/video_io.cpp
+    # QuickTime Animation: this library's own, the same on every platform.
+    src/quicktime/animation_codec.cpp
+    src/quicktime/animation_io.cpp
+    src/quicktime/movie.cpp
+)
 add_library(campello::video ALIAS campello_video)
 
 if(APPLE)
@@ -76,7 +83,9 @@ else()
     )
     # C++ sources only: Objective-C++ needs C casts (__bridge). Per source, as
     # the Xcode generator applies $<COMPILE_LANGUAGE> to every file.
-    set_source_files_properties(src/video.cpp src/unsupported/video_unsupported.cpp
+    set_source_files_properties(src/video.cpp src/video_io.cpp src/unsupported/video_unsupported.cpp
+                                src/quicktime/animation_codec.cpp src/quicktime/animation_io.cpp
+                                src/quicktime/movie.cpp
                                 src/mediacodec/video_writer.cpp src/mediacodec/video_reader.cpp
                                 PROPERTIES COMPILE_OPTIONS -Wold-style-cast)
 endif()

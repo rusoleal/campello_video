@@ -3,6 +3,7 @@
 // Foundation has no QuickTime writer.
 
 #include <campello_video/video_writer.hpp>
+#include "../native.hpp"
 
 #include "media_foundation.hpp"
 
@@ -119,9 +120,9 @@ private:
 
 } // namespace
 
-bool canWrite(Container container) noexcept { return container == Container::mp4; }
+bool detail::canWriteNative(Container container) noexcept { return container == Container::mp4; }
 
-bool canEncode(Codec codec) noexcept {
+bool detail::canEncodeNative(Codec codec) noexcept {
     const auto format = mf::formatOf(codec);
     if (!format) return false;
     const mf::Started started;
@@ -138,7 +139,7 @@ bool canEncode(Codec codec) noexcept {
     return SUCCEEDED(hr) && count > 0;
 }
 
-std::unique_ptr<VideoWriter> VideoWriter::create(const std::string& path, const VideoSettings& settings,
+std::unique_ptr<VideoWriter> detail::createNativeWriter(const std::string& path, const VideoSettings& settings,
                                                  std::string& error) {
     error = validate(settings);
     if (!error.empty()) return nullptr;
